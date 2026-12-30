@@ -1,0 +1,1427 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OBS Input Overlay</title>
+  <style>
+    :root {
+      --accent: #00b4ff;
+      --bg-card: rgba(18, 22, 28, 0.85);
+      --border-card: rgba(255, 255, 255, 0.18);
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+      --overlay-scale: 1;
+      --sub-scale: 1;
+    }
+
+    * { box-sizing: border-box; user-select: none; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background: transparent !important;
+    }
+
+    body.solid-bg {
+      background: #0f172a !important;
+    }
+
+    #overlay-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: transparent;
+      overflow: hidden;
+    }
+
+    .module {
+      position: absolute;
+      background: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      padding: 12px 14px;
+      cursor: grab;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transform-origin: top left;
+      transform: scale(var(--overlay-scale));
+    }
+    .module:active { cursor: grabbing; }
+    body.layout-locked .module,
+    body.layout-locked .module:active { cursor: default; }
+    .module.hidden { display: none !important; }
+
+    .module-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-dim);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .module-note {
+      font-size: 11px;
+      color: #cbd5e1;
+      margin-top: 8px;
+      min-height: 14px;
+    }
+
+    /* === 小型鍵盤模組 === */
+    #mod-keyboard { width: 540px; height: 225px; flex-shrink: 0; overflow: hidden; }
+    .kb-grid { display: flex; flex-direction: column; gap: 4px; width: 512px; height: 170px; }
+    .kb-row { display: flex; gap: 4px; height: 30px; width: 100%; }
+    .key {
+      flex: 1 0 0; min-width: 0; height: 30px; border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 600; color: #e2e8f0;
+    }
+    .key.w-15 { flex: 1.5 0 0; }
+    .key.w-175 { flex: 1.75 0 0; }
+    .key.w-2 { flex: 2 0 0; }
+    .key.w-225 { flex: 2.25 0 0; }
+    .key.w-6 { flex: 6 0 0; }
+    .key.active {
+      background: var(--accent);
+      border-color: #fff;
+      color: #0b1120;
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    /* === 模擬真實 Gamepad 外形 === */
+    #mod-gamepad { width: 356px; flex-shrink: 0; }
+    .gp-shell {
+      position: relative;
+      width: 328px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      border-radius: 28px 28px 46px 46px;
+      padding: 10px 16px 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .gp-shoulders { display: flex; justify-content: space-between; align-items: center; padding: 0 8px; }
+    .gp-sh-pair { display: flex; gap: 6px; }
+    .gp-sh-btn {
+      font-size: 10px; font-weight: 800; padding: 3px 10px; min-width: 38px;
+      text-align: center; border-radius: 6px 6px 2px 2px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #cbd5e1;
+    }
+    .gp-sh-btn.active {
+      background: var(--accent); color: #0b1120; border-color: #fff;
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .gp-body-grid { display: grid; grid-template-columns: 92px 1fr 92px; align-items: center; gap: 8px; }
+    .dpad { display: grid; grid-template-columns: repeat(3, 24px); grid-template-rows: repeat(3, 24px); gap: 2px; justify-content: center; }
+    .dpad-btn {
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 4px; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 700; color: #94a3b8;
+    }
+    .dpad-btn.active { background: var(--accent); color: #0b1120; border-color: #fff; }
+    .dpad-center { background: rgba(255, 255, 255, 0.03); border: none; }
+    .gp-center-col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .gp-menu-row { display: flex; gap: 10px; }
+    .gp-menu-btn {
+      font-size: 9px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #94a3b8;
+    }
+    .gp-menu-btn.active { background: var(--accent); color: #0b1120; border-color: #fff; }
+    .gp-sticks-mini { display: flex; gap: 12px; justify-content: center; }
+    .stick-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+    .stick-circle {
+      position: relative; width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(255, 255, 255, 0.22);
+    }
+    .stick-dot {
+      position: absolute; width: 14px; height: 14px; border-radius: 50%;
+      background: var(--accent); top: 50%; left: 50%; transform: translate(-50%, -50%);
+      box-shadow: 0 0 6px var(--accent);
+    }
+    .stick-circle.pressed { border-color: #fff; box-shadow: 0 0 8px var(--accent); }
+    .stick-readout-row { display: flex; justify-content: space-between; gap: 6px; margin-top: 2px; }
+    .stick-readout {
+      flex: 1; font-family: "SFMono-Regular", Consolas, monospace; font-variant-numeric: tabular-nums;
+      font-size: 10px; color: #cbd5e1; text-align: center; white-space: nowrap;
+      background: rgba(0, 0, 0, 0.28); border-radius: 4px; padding: 2px 4px;
+    }
+    .face-diamond { display: grid; grid-template-columns: repeat(3, 26px); grid-template-rows: repeat(3, 26px); gap: 2px; justify-content: center; align-items: center; }
+    .face-btn {
+      width: 26px; height: 26px; border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.22);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 900; color: #e2e8f0;
+    }
+    .face-btn.active { color: #0b1120 !important; border-color: #fff !important; box-shadow: 0 0 10px currentColor; }
+
+    /* === 軚盤 & 腳踏模組 === */
+    #mod-wheel { width: 300px; }
+    .wheel-layout { display: flex; align-items: center; gap: 16px; }
+    .wheel-ring {
+      width: 86px; height: 86px; flex-shrink: 0; border-radius: 50%;
+      border: 7px solid #334155; position: relative;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .wheel-spoke { position: absolute; width: 100%; height: 6px; background: #475569; border-radius: 3px; }
+    .wheel-marker { position: absolute; top: -7px; left: 50%; transform: translateX(-50%); width: 10px; height: 10px; border-radius: 2px; background: var(--accent); }
+    .wheel-angle { font-family: monospace; font-variant-numeric: tabular-nums; font-size: 12px; font-weight: 700; min-width: 52px; text-align: center; }
+    .pedals-wrap { flex: 1; display: flex; justify-content: space-around; align-items: flex-end; height: 90px; gap: 8px; }
+    .pedal-col { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; width: 36px; }
+    .pedal-track {
+      flex: 1; width: 18px; background: rgba(255, 255, 255, 0.08);
+      border-radius: 4px; position: relative; overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+    .pedal-fill { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: var(--accent); }
+    .pedal-fill.brake { background: #ef4444; }
+    .pedal-fill.clutch { background: #f59e0b; }
+    .pedal-label { font-size: 10px; font-weight: 700; color: var(--text-dim); }
+
+    /* === 字幕軌道（全透明無框，支援頂/底 × 左/中/右 × 水平/垂直） === */
+    #subtitle-bar {
+      position: fixed;
+      background: transparent;
+      border: none;
+      padding: 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow: hidden;
+      z-index: 500;
+      pointer-events: none;
+    }
+    #subtitle-bar.hidden { display: none !important; }
+    #subtitle-bar.pos-bottom { bottom: 20px; top: auto; }
+    #subtitle-bar.pos-top { top: 20px; bottom: auto; }
+    #subtitle-bar.pos-left { left: 20px; right: auto; transform: scale(var(--sub-scale)); }
+    #subtitle-bar.pos-center { left: 50%; right: auto; transform: translateX(-50%) scale(var(--sub-scale)); }
+    #subtitle-bar.pos-right { right: 20px; left: auto; transform: scale(var(--sub-scale)); }
+    #subtitle-bar.pos-bottom.pos-left { transform-origin: bottom left; }
+    #subtitle-bar.pos-bottom.pos-center { transform-origin: bottom center; }
+    #subtitle-bar.pos-bottom.pos-right { transform-origin: bottom right; }
+    #subtitle-bar.pos-top.pos-left { transform-origin: top left; }
+    #subtitle-bar.pos-top.pos-center { transform-origin: top center; }
+    #subtitle-bar.pos-top.pos-right { transform-origin: top right; }
+    #subtitle-bar.dir-row {
+      flex-direction: row;
+      width: min(860px, calc(100vw - 40px));
+      height: 56px;
+    }
+    #subtitle-bar.dir-row.pos-left { justify-content: flex-start; }
+    #subtitle-bar.dir-row.pos-center { justify-content: center; }
+    #subtitle-bar.dir-row.pos-right { justify-content: flex-end; }
+    #subtitle-bar.dir-column {
+      flex-direction: column;
+      justify-content: flex-end;
+      width: auto;
+      min-width: 56px;
+      max-height: calc(100vh - 40px);
+      height: auto;
+      padding: 8px 4px;
+    }
+    #subtitle-bar.dir-column.pos-left { align-items: flex-start; }
+    #subtitle-bar.dir-column.pos-center { align-items: center; }
+    #subtitle-bar.dir-column.pos-right { align-items: flex-end; }
+
+    .sub-chip {
+      flex-shrink: 0;
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #0b1120;
+      font-weight: 800;
+      font-size: 15px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      white-space: nowrap;
+    }
+    .face-btn svg { width: 15px; height: 15px; display: block; }
+    .sub-chip.gp-face {
+      width: 36px; min-width: 36px; padding: 0; border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.85);
+      font-size: 16px; font-weight: 900;
+      box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.28), 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+    .sub-chip.gp-face svg { width: 20px; height: 20px; display: block; }
+    .sub-chip.gp-stick {
+      width: 38px; min-width: 38px; height: 36px; padding: 0;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.5);
+      color: #f8fafc;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+    }
+    .sub-chip.gp-stick.is-center {
+      opacity: 0.78;
+      border-color: rgba(148, 163, 184, 0.55);
+    }
+    .sub-chip.gp-stick svg { width: 32px; height: 32px; display: block; }
+    .sub-chip.gp-shoulder {
+      border-radius: 999px; padding: 0 12px;
+      border: 2px solid rgba(255, 255, 255, 0.6); border-top-width: 4px;
+      background: #334155; color: #f8fafc; font-size: 12px;
+    }
+    .sub-chip.gp-dpad {
+      border-radius: 10px; width: 36px; min-width: 36px; padding: 0;
+      background: #1e293b; color: #f8fafc; border: 2px solid #94a3b8; font-size: 14px;
+    }
+    .sub-chip.gp-menu {
+      border-radius: 999px; padding: 0 10px; height: 30px;
+      background: #1e293b; color: #e2e8f0; border: 1.5px solid #cbd5e1; font-size: 11px;
+    }
+
+    /* === 右上角設定按鈕 === */
+    #toggle-settings-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 1001;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      cursor: pointer;
+    }
+    body.obs-mode #toggle-settings-btn {
+      display: none !important;
+    }
+    .cfg-status {
+      font-size: 11px;
+      color: #4ade80;
+      min-height: 16px;
+      margin-top: 4px;
+    }
+    .cfg-status.error { color: #f87171; }
+
+    /* === 獨立設定面板（收埋時 display:none，絕對無黑邊） === */
+    #settings-panel {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 360px;
+      max-width: 95vw;
+      height: 100vh;
+      background: rgba(13, 18, 26, 0.97);
+      border-left: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      flex-direction: column;
+      z-index: 1002;
+      font-size: 13px;
+      line-height: 1.45;
+      color: #e2e8f0;
+      box-shadow: -8px 0 32px rgba(0, 0, 0, 0.55);
+    }
+    #settings-panel.closed {
+      display: none !important;
+    }
+    .sp-header {
+      padding: 14px 16px 10px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .sp-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .sp-title-row h2 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: 0.01em; }
+    .sp-ws-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+    }
+    .sp-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 8px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.015);
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      padding: 6px 8px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.06); color: #e2e8f0; }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0b1120;
+    }
+    .sp-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .sp-footer {
+      padding: 10px 16px 14px 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(10, 14, 22, 0.96);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .sp-footer-row {
+      display: flex;
+      gap: 8px;
+    }
+    .sp-footer-row .btn.primary { flex: 1; }
+
+    .sec {
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 11px 12px;
+      margin-bottom: 12px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+    .sec-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-bottom: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .field { margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label { font-size: 11.5px; color: #cbd5e1; }
+    .field-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+    .field-row:last-child { margin-bottom: 0; }
+    .check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #cbd5e1;
+      cursor: pointer;
+    }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%; padding: 6px 8px; border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #0f172a; color: #f8fafc; font-size: 12px;
+    }
+    input[type="color"] {
+      width: 40px; height: 26px; padding: 1px; border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: #0f172a; cursor: pointer;
+    }
+    textarea { font-family: monospace; font-size: 11px; resize: vertical; }
+    input[type="range"] { width: 135px; accent-color: var(--accent); }
+    .btn {
+      padding: 6px 10px; border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #1e293b; color: #f8fafc; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .btn:hover { background: #273549; }
+    .btn.primary { background: var(--accent); color: #0b1120; border-color: var(--accent); }
+    .btn.primary:hover { filter: brightness(1.08); }
+    .btn.sm { padding: 4px 8px; font-size: 11px; }
+    .ws-badge { display: inline-block; font-size: 11px; padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .ws-badge.connected { background: #16a34a; color: #fff; }
+    .ws-badge.disconnected { background: #dc2626; color: #fff; }
+    .ws-badge.connecting { background: #d97706; color: #fff; }
+    .raw-box {
+      font-family: monospace; font-size: 11px; background: #090d14;
+      padding: 8px; border-radius: 6px; max-height: 150px; overflow-y: auto;
+      white-space: pre-wrap; color: #93c5fd;
+    }
+  </style>
+</head>
+<body>
+  <div id="overlay-stage">
+    <!-- 鍵盤模組 -->
+    <div id="mod-keyboard" class="module hidden" style="left: 24px; top: 24px;">
+      <div class="module-title"><span>Keyboard</span><span id="kb-mode-badge">subtitle</span></div>
+      <div class="kb-grid" id="kb-grid"></div>
+      <div class="module-note" id="note-keyboard"></div>
+    </div>
+
+    <!-- 模擬真實 Gamepad 外形模組 -->
+    <div id="mod-gamepad" class="module hidden" style="left: 24px; top: 270px;">
+      <div class="module-title">
+        <span>Gamepad (<span id="gp-plat-badge">XB</span>)</span>
+        <span id="gp-status-badge">Disconnected</span>
+      </div>
+      <div class="gp-shell">
+        <div class="gp-shoulders">
+          <div class="gp-sh-pair"><div class="gp-sh-btn" id="gp-btn-6">LT</div><div class="gp-sh-btn" id="gp-btn-4">LB</div></div>
+          <div class="gp-sh-pair"><div class="gp-sh-btn" id="gp-btn-5">RB</div><div class="gp-sh-btn" id="gp-btn-7">RT</div></div>
+        </div>
+        <div class="gp-body-grid">
+          <div class="dpad">
+            <div></div><div class="dpad-btn" id="gp-btn-12">▲</div><div></div>
+            <div class="dpad-btn" id="gp-btn-14">◀</div><div class="dpad-center"></div><div class="dpad-btn" id="gp-btn-15">▶</div>
+            <div></div><div class="dpad-btn" id="gp-btn-13">▼</div><div></div>
+          </div>
+          <div class="gp-center-col">
+            <div class="gp-menu-row"><div class="gp-menu-btn" id="gp-btn-8">BK</div><div class="gp-menu-btn" id="gp-btn-9">ST</div></div>
+            <div class="gp-sticks-mini" id="gp-sticks-visual">
+              <div class="stick-wrap"><div class="stick-circle" id="ls-ring"><div class="stick-dot" id="ls-dot"></div></div></div>
+              <div class="stick-wrap"><div class="stick-circle" id="rs-ring"><div class="stick-dot" id="rs-dot"></div></div></div>
+            </div>
+          </div>
+          <div class="face-diamond">
+            <div></div><div class="face-btn" id="gp-btn-3">Y</div><div></div>
+            <div class="face-btn" id="gp-btn-2">X</div><div></div><div class="face-btn" id="gp-btn-1">B</div>
+            <div></div><div class="face-btn" id="gp-btn-0">A</div><div></div>
+          </div>
+        </div>
+        <div class="stick-readout-row" id="gp-sticks-readout">
+          <div class="stick-readout" id="ls-text">L: +0.00, +0.00</div>
+          <div class="stick-readout" id="rs-text">R: +0.00, +0.00</div>
+        </div>
+      </div>
+      <div class="module-note" id="note-gamepad"></div>
+    </div>
+
+    <!-- 軚盤 & 腳踏模組 -->
+    <div id="mod-wheel" class="module hidden" style="left: 400px; top: 270px;">
+      <div class="module-title"><span>Wheel & Pedals</span><span id="wheel-status-badge">Disconnected</span></div>
+      <div class="wheel-layout">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+          <div class="wheel-ring" id="wheel-ring"><div class="wheel-spoke"></div><div class="wheel-marker"></div></div>
+          <div class="wheel-angle" id="wheel-angle">0°</div>
+        </div>
+        <div class="pedals-wrap">
+          <div class="pedal-col"><div class="pedal-track"><div class="pedal-fill clutch" id="pedal-clutch"></div></div><span class="pedal-label">C</span></div>
+          <div class="pedal-col"><div class="pedal-track"><div class="pedal-fill brake" id="pedal-brake"></div></div><span class="pedal-label">B</span></div>
+          <div class="pedal-col"><div class="pedal-track"><div class="pedal-fill" id="pedal-throttle"></div></div><span class="pedal-label">T</span></div>
+        </div>
+      </div>
+      <div class="module-note" id="note-wheel"></div>
+    </div>
+  </div>
+
+  <!-- 固定底部字幕軌道 -->
+  <div id="subtitle-bar"></div>
+
+  <button id="toggle-settings-btn">設定 (H)</button>
+
+  <aside id="settings-panel" class="closed">
+    <div class="sp-header">
+      <div class="sp-title-row">
+        <h2>Overlay 設定</h2>
+        <button class="btn sm" id="close-settings-btn">關閉</button>
+      </div>
+      <div class="sp-ws-bar">
+        <span style="display:flex;align-items:center;gap:6px;">
+          <span>Server</span>
+          <span id="ws-badge" class="ws-badge disconnected">未連線</span>
+        </span>
+        <button class="btn sm" id="ws-connect-btn">重連</button>
+      </div>
+    </div>
+
+    <div class="sp-tabs">
+      <button class="tab-btn active" data-panel="pane-display">顯示</button>
+      <button class="tab-btn" data-panel="pane-device">裝置</button>
+      <button class="tab-btn" data-panel="pane-advanced">進階</button>
+    </div>
+
+    <div class="sp-body">
+      <!-- Tab 1: 顯示 -->
+      <div class="tab-pane active" id="pane-display">
+        <div class="sec">
+          <div class="sec-title">顯示模式</div>
+          <div class="field">
+            <label>手掣平台配色</label>
+            <select id="opt-gp-platform">
+              <option value="XB">Xbox (XB) — A / B / X / Y</option>
+              <option value="PS">PlayStation (PS) — SVG 圖像</option>
+              <option value="NS">Nintendo Switch (NS) — B / A / Y / X</option>
+            </select>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <label>鍵盤模式</label>
+              <select id="opt-kb-mode">
+                <option value="both" selected>鍵盤 + 字幕</option>
+                <option value="visual">只顯示鍵盤</option>
+                <option value="subtitle">只顯示字幕</option>
+                <option value="none">隱藏</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Gamepad 模式</label>
+              <select id="opt-gp-mode">
+                <option value="both" selected>手掣 + 字幕</option>
+                <option value="visual">只顯示手掣</option>
+                <option value="subtitle">只顯示字幕</option>
+                <option value="none">隱藏</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row" style="margin-top:8px;">
+            <label class="check-label"><input type="checkbox" id="opt-gp-show-sticks" checked /> 搖桿圖</label>
+            <label class="check-label"><input type="checkbox" id="opt-gp-show-readout" checked /> 搖桿讀數</label>
+          </div>
+          <div class="field-row">
+            <label class="check-label"><input type="checkbox" id="opt-gp-show-stick-sub" checked /> 字幕顯示 LS/RS 方向</label>
+            <label class="check-label"><input type="checkbox" id="opt-show-wheel" /> 軚盤/腳踏</label>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-title">字幕位置與排列</div>
+          <div class="grid-2">
+            <div class="field">
+              <label>垂直位置</label>
+              <select id="opt-sub-vpos">
+                <option value="bottom" selected>底部</option>
+                <option value="top">頂部</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>水平位置</label>
+              <select id="opt-sub-hpos">
+                <option value="left">左</option>
+                <option value="center" selected>中</option>
+                <option value="right">右</option>
+              </select>
+            </div>
+          </div>
+          <div class="field" style="margin-top:8px;">
+            <label>排列方向</label>
+            <select id="opt-sub-dir">
+              <option value="row" selected>水平（預設）</option>
+              <option value="column">垂直（最新在底）</option>
+            </select>
+          </div>
+          <div class="field-row" style="margin-top:8px;">
+            <span>字幕縮放 (<span id="opt-sub-scale-val">1.00</span>x)</span>
+            <input type="range" id="opt-sub-scale" min="0.5" max="2" step="0.05" value="1" />
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-title">外觀與版面</div>
+          <div class="field-row">
+            <span>主色調</span>
+            <input type="color" id="opt-accent" value="#00b4ff" />
+          </div>
+          <div class="field-row">
+            <span>縮放 (<span id="opt-scale-val">1.00</span>x)</span>
+            <input type="range" id="opt-scale" min="0.5" max="1.8" step="0.05" value="1" />
+          </div>
+          <div class="field-row">
+            <span>鍵盤透明度 (<span id="opt-kb-opacity-val">100</span>%)</span>
+            <input type="range" id="opt-kb-opacity" min="0.1" max="1" step="0.05" value="1" />
+          </div>
+          <div class="field-row">
+            <span>手掣透明度 (<span id="opt-gp-opacity-val">100</span>%)</span>
+            <input type="range" id="opt-gp-opacity" min="0.1" max="1" step="0.05" value="1" />
+          </div>
+          <div class="field-row">
+            <label class="check-label"><input type="checkbox" id="opt-lock-pos" /> 鎖定畫面位置</label>
+            <button class="btn sm" id="reset-pos-btn">重設位置</button>
+          </div>
+          <div class="field-row">
+            <label class="check-label"><input type="checkbox" id="opt-transparent" checked /> 透明背景 (OBS)</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: 裝置 -->
+      <div class="tab-pane" id="pane-device">
+        <div class="sec">
+          <div class="sec-title">設備綁定</div>
+          <div class="field"><label>Gamepad 裝置</label><select id="sel-gp-device"></select></div>
+          <div class="field"><label>軚盤裝置</label><select id="sel-wheel-device"></select></div>
+          <div class="field"><label>腳踏裝置</label><select id="sel-pedal-device"></select></div>
+          <div class="field-row" style="margin-top:8px;">
+            <span>最大轉向角度</span>
+            <select id="opt-wheel-deg" style="width:100px;">
+              <option value="360">360°</option><option value="540">540°</option>
+              <option value="900" selected>900°</option><option value="1080">1080°</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <span>Deadzone (<span id="opt-dz-val">0.05</span>)</span>
+            <input type="range" id="opt-dz" min="0" max="0.25" step="0.01" value="0.05" />
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-title">軚盤 / 腳踏 Axis 映射</div>
+          <div class="field-row"><span>轉向 Axis</span><input type="number" id="ax-steer" min="0" max="15" value="0" style="width:64px;" /></div>
+          <div class="field-row"><span>油門 Axis</span><input type="number" id="ax-throttle" min="0" max="15" value="1" style="width:64px;" /><label class="check-label"><input type="checkbox" id="inv-throttle" /> 反轉</label></div>
+          <div class="field-row"><span>煞車 Axis</span><input type="number" id="ax-brake" min="0" max="15" value="2" style="width:64px;" /><label class="check-label"><input type="checkbox" id="inv-brake" /> 反轉</label></div>
+          <div class="field-row"><span>離合器 Axis</span><input type="number" id="ax-clutch" min="0" max="15" value="3" style="width:64px;" /><label class="check-label"><input type="checkbox" id="inv-clutch" /> 反轉</label></div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-title">Raw Monitor 除錯</div>
+          <div class="field-row">
+            <button class="btn sm" data-tab="gp">手掣</button>
+            <button class="btn sm" data-tab="wheel">軚盤</button>
+            <button class="btn sm" data-tab="pedal">腳踏</button>
+          </div>
+          <div class="raw-box" id="raw-output">請接上裝置並按任意鍵喚醒...</div>
+        </div>
+      </div>
+
+      <!-- Tab 3: 進階 -->
+      <div class="tab-pane" id="pane-advanced">
+        <div class="sec">
+          <div class="sec-title">連線與測試</div>
+          <div class="field"><label>WebSocket URL</label><input type="text" id="ws-url" value="ws://localhost:8765" /></div>
+          <div class="field-row" style="margin-top:6px;">
+            <label class="check-label"><input type="checkbox" id="local-kb-fallback" checked /> 本地按鍵測試</label>
+          </div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-title">模組備註文字</div>
+          <div class="field"><label>鍵盤備註</label><input type="text" id="inp-note-kb" placeholder="可留空" /></div>
+          <div class="field"><label>Gamepad 備註</label><input type="text" id="inp-note-gp" placeholder="可留空" /></div>
+          <div class="field"><label>軚盤/腳踏備註</label><input type="text" id="inp-note-wheel" placeholder="可留空" /></div>
+        </div>
+
+        <div class="sec">
+          <div class="sec-title">JSON 備份與匯入</div>
+          <div class="field-row">
+            <button class="btn sm" id="export-json-btn">匯出 JSON</button>
+            <button class="btn sm" id="import-json-btn">匯入檔案</button>
+            <button class="btn sm" id="clear-cfg-btn">重設全部</button>
+            <input type="file" id="import-json-file" accept=".json" style="display:none;" />
+          </div>
+          <div class="field" style="margin-top:6px;">
+            <textarea id="json-box" rows="4" placeholder="貼上 JSON 後按套用..."></textarea>
+          </div>
+          <div class="field-row" style="margin-top:6px;">
+            <button class="btn sm" id="apply-json-btn">套用 JSON</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sp-footer">
+      <div class="sp-footer-row">
+        <button class="btn primary" id="save-cfg-btn">儲存並同步</button>
+      </div>
+      <div class="cfg-status" id="cfg-status"></div>
+    </div>
+  </aside>
+
+  <script>
+    const DEFAULT_POS = {
+      "mod-keyboard": { left: 24, top: 24 },
+      "mod-gamepad": { left: 24, top: 270 },
+      "mod-wheel": { left: 400, top: 270 }
+    };
+
+    const DEFAULT_CONFIG = {
+      "ws-url": "ws://localhost:8765",
+      "local-kb-fallback": true,
+      "opt-accent": "#00b4ff",
+      "opt-scale": "1",
+      "opt-kb-opacity": "1",
+      "opt-gp-opacity": "1",
+      "opt-lock-pos": false,
+      "opt-transparent": true,
+      "opt-sub-vpos": "bottom",
+      "opt-sub-hpos": "center",
+      "opt-sub-dir": "row",
+      "opt-sub-scale": "1",
+      "opt-kb-mode": "both",
+      "opt-gp-mode": "both",
+      "opt-gp-platform": "XB",
+      "opt-gp-show-sticks": true,
+      "opt-gp-show-readout": true,
+      "opt-gp-show-stick-sub": true,
+      "opt-show-wheel": false,
+      "inp-note-kb": "",
+      "inp-note-gp": "",
+      "inp-note-wheel": "",
+      "opt-wheel-deg": "900",
+      "opt-dz": "0.05",
+      "ax-steer": "0",
+      "ax-throttle": "1",
+      "inv-throttle": false,
+      "ax-brake": "2",
+      "inv-brake": false,
+      "ax-clutch": "3",
+      "inv-clutch": false,
+      "mod-pos": DEFAULT_POS
+    };
+
+    const PS_FACE_SVGS = {
+      0: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6.5 6.5L17.5 17.5M17.5 6.5L6.5 17.5"/></svg>',
+      1: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><circle cx="12" cy="12" r="6.8"/></svg>',
+      2: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>',
+      3: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"><polygon points="12,5.6 19,17.8 5,17.8"/></svg>'
+    };
+
+    const PLATFORMS = {
+      XB: {
+        labels: { 0:'A', 1:'B', 2:'X', 3:'Y', 4:'LB', 5:'RB', 6:'LT', 7:'RT', 8:'VIEW', 9:'MENU', 10:'LS', 11:'RS', 12:'▲', 13:'▼', 14:'◀', 15:'▶' },
+        colors: { 0:'#22c55e', 1:'#ef4444', 2:'#3b82f6', 3:'#eab308' }
+      },
+      PS: {
+        labels: { 0:'✕', 1:'○', 2:'□', 3:'△', 4:'L1', 5:'R1', 6:'L2', 7:'R2', 8:'SHARE', 9:'OPT', 10:'L3', 11:'R3', 12:'▲', 13:'▼', 14:'◀', 15:'▶' },
+        colors: { 0:'#60a5fa', 1:'#f87171', 2:'#f472b6', 3:'#4ade80' },
+        svgs: PS_FACE_SVGS
+      },
+      NS: {
+        labels: { 0:'B', 1:'A', 2:'Y', 3:'X', 4:'L', 5:'R', 6:'ZL', 7:'ZR', 8:'−', 9:'＋', 10:'L3', 11:'R3', 12:'▲', 13:'▼', 14:'◀', 15:'▶' },
+        colors: { 0:'#38bdf8', 1:'#ef4444', 2:'#eab308', 3:'#22c55e' }
+      }
+    };
+
+    const STICK_DIR_ANGLES = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 225, W: 270, NW: 315 };
+    const STICK_SECTORS = ['E', 'SE', 'S', 'SW', 'W', 'NW', 'N', 'NE'];
+
+    function getStickDirection(x, y, threshold) {
+      if (Math.hypot(x, y) < threshold) return 'C';
+      const angle = Math.atan2(y, x);
+      const sector = Math.round(angle / (Math.PI / 4));
+      return STICK_SECTORS[((sector % 8) + 8) % 8];
+    }
+
+    function createStickSvg(side, dir) {
+      const isCenter = dir === 'C';
+      const deg = STICK_DIR_ANGLES[dir];
+      const arrow = isCenter
+        ? `<circle cx="18" cy="18" r="10.8" fill="none" stroke="rgba(203,213,225,0.55)" stroke-width="1.3" stroke-dasharray="2.5 2.5"/>`
+        : `<g transform="rotate(${deg} 18 18)"><polygon points="18,1.8 23.2,8.8 12.8,8.8" fill="var(--accent)" stroke="#f8fafc" stroke-width="0.6" stroke-linejoin="round"/></g>`;
+      return `<svg viewBox="0 0 36 36" aria-label="${side}S ${dir}">`
+        + `<circle cx="18" cy="18" r="13.5" fill="rgba(255,255,255,0.05)" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>`
+        + arrow
+        + `<circle cx="18" cy="18" r="7.5" fill="#0f172a" stroke="${isCenter ? 'rgba(148,163,184,0.8)' : 'rgba(255,255,255,0.85)'}" stroke-width="1.2"/>`
+        + `<text x="18" y="18.6" text-anchor="middle" dominant-baseline="middle" fill="#f8fafc" font-size="9.5" font-weight="900" font-family="-apple-system,Segoe UI,sans-serif">${side}</text>`
+        + `</svg>`;
+    }
+
+    const KB_SPECIAL_SUBS = {
+      enter: { label: '↵', color: '#fbbf24' }, backspace: { label: '⌫', color: '#fbbf24' },
+      space: { label: '␣', color: '#fbbf24' }, tab: { label: '⇥', color: '#fbbf24' },
+      escape: { label: 'ESC', color: '#f87171' },
+      shift: { label: '⇧', color: '#a78bfa' }, shift_r: { label: '⇧', color: '#a78bfa' },
+      ctrl: { label: '⌃', color: '#a78bfa' }, alt: { label: '⌥', color: '#a78bfa' },
+      capslock: { label: '⇪', color: '#a78bfa' },
+      arrowleft: { label: '←', color: '#2dd4bf' }, arrowup: { label: '↑', color: '#2dd4bf' },
+      arrowdown: { label: '↓', color: '#2dd4bf' }, arrowright: { label: '→', color: '#2dd4bf' }
+    };
+
+    const KB_LAYOUT = [
+      [{k:'escape',l:'ESC'},{k:'1',l:'1'},{k:'2',l:'2'},{k:'3',l:'3'},{k:'4',l:'4'},{k:'5',l:'5'},{k:'6',l:'6'},{k:'7',l:'7'},{k:'8',l:'8'},{k:'9',l:'9'},{k:'0',l:'0'},{k:'-',l:'-'},{k:'=',l:'='},{k:'backspace',l:'⌫',c:'w-175'}],
+      [{k:'tab',l:'⇥',c:'w-15'},{k:'q',l:'Q'},{k:'w',l:'W'},{k:'e',l:'E'},{k:'r',l:'R'},{k:'t',l:'T'},{k:'y',l:'Y'},{k:'u',l:'U'},{k:'i',l:'I'},{k:'o',l:'O'},{k:'p',l:'P'},{k:'[',l:'['},{k:']',l:']'},{k:'\\',l:'\\',c:'w-15'}],
+      [{k:'capslock',l:'⇪',c:'w-175'},{k:'a',l:'A'},{k:'s',l:'S'},{k:'d',l:'D'},{k:'f',l:'F'},{k:'g',l:'G'},{k:'h',l:'H'},{k:'j',l:'J'},{k:'k',l:'K'},{k:'l',l:'L'},{k:';',l:';'},{k:"'",l:"'"},{k:'enter',l:'↵',c:'w-2'}],
+      [{k:'shift',l:'⇧',c:'w-225'},{k:'z',l:'Z'},{k:'x',l:'X'},{k:'c',l:'C'},{k:'v',l:'V'},{k:'b',l:'B'},{k:'n',l:'N'},{k:'m',l:'M'},{k:',',l:','},{k:'.',l:'.'},{k:'/',l:'/'},{k:'shift_r',l:'⇧',c:'w-225'}],
+      [{k:'ctrl',l:'⌃',c:'w-15'},{k:'alt',l:'⌥',c:'w-15'},{k:'space',l:'␣ SPACE',c:'w-6'},{k:'arrowleft',l:'←'},{k:'arrowup',l:'↑'},{k:'arrowdown',l:'↓'},{k:'arrowright',l:'→'}]
+    ];
+
+    const kbGrid = document.getElementById('kb-grid');
+    KB_LAYOUT.forEach(row => {
+      const rEl = document.createElement('div'); rEl.className = 'kb-row';
+      row.forEach(item => {
+        const kEl = document.createElement('div');
+        kEl.className = 'key ' + (item.c || ''); kEl.dataset.key = item.k; kEl.textContent = item.l;
+        rEl.appendChild(kEl);
+      });
+      kbGrid.appendChild(rEl);
+    });
+
+    const activeKeys = new Set();
+    const prevGpBtns = {};
+    const prevStickDir = { L: 'C', R: 'C' };
+    let rawTab = 'gp';
+    let ws = null;
+    let wsReconnectTimer = null;
+    let statusTimer = null;
+    const STORAGE_KEY = 'obs_input_overlay_clean_v1';
+
+    const URL_PARAMS = new URLSearchParams(window.location.search);
+    if (URL_PARAMS.get('obs') === '1' || URL_PARAMS.get('hide_btn') === '1') {
+      document.body.classList.add('obs-mode');
+    }
+
+    function setCfgStatus(text, isError) {
+      const el = document.getElementById('cfg-status');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.toggle('error', !!isError);
+      clearTimeout(statusTimer);
+      if (text) {
+        statusTimer = setTimeout(() => { el.textContent = ''; }, 3000);
+      }
+    }
+
+    function pushSubtitle(label, bgColor, extraClass, htmlContent) {
+      const bar = document.getElementById('subtitle-bar');
+      const chip = document.createElement('span');
+      chip.className = 'sub-chip ' + (extraClass || '');
+      if (htmlContent) chip.innerHTML = htmlContent;
+      else chip.textContent = label;
+      if (bgColor) chip.style.background = bgColor;
+      bar.appendChild(chip);
+      while (bar.children.length > 12) {
+        bar.removeChild(bar.firstChild);
+      }
+    }
+
+    function getGpSubClass(idx) {
+      if (idx <= 3) return 'gp-face';
+      if (idx >= 4 && idx <= 7) return 'gp-shoulder';
+      if (idx >= 12 && idx <= 15) return 'gp-dpad';
+      return 'gp-menu';
+    }
+
+    function normalizeKey(raw) {
+      if (!raw) return '';
+      const k = raw.toLowerCase();
+      if (k === ' ' || k === 'spacebar') return 'space';
+      if (k === 'control' || k === 'ctrl_l' || k === 'ctrl_r') return 'ctrl';
+      if (k === 'shift_l') return 'shift';
+      if (k === 'alt_l' || k === 'alt_r' || k === 'alt_gr') return 'alt';
+      if (k === 'caps_lock') return 'capslock';
+      if (k === 'esc') return 'escape';
+      if (k === 'left') return 'arrowleft';
+      if (k === 'right') return 'arrowright';
+      if (k === 'up') return 'arrowup';
+      if (k === 'down') return 'arrowdown';
+      return k;
+    }
+
+    function handleKeyEvent(rawKey, isDown) {
+      const key = normalizeKey(rawKey);
+      if (!key) return;
+      const el = document.querySelector(`.key[data-key="${key}"]`);
+      if (el) el.classList.toggle('active', isDown);
+      const kbMode = document.getElementById('opt-kb-mode').value;
+      if (isDown && !activeKeys.has(key)) {
+        activeKeys.add(key);
+        if (kbMode === 'both' || kbMode === 'subtitle') {
+          const special = KB_SPECIAL_SUBS[key];
+          if (special) pushSubtitle(special.label, special.color, '');
+          else pushSubtitle(key.toUpperCase(), null, '');
+        }
+      } else if (!isDown) {
+        activeKeys.delete(key);
+      }
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.key.toLowerCase() === 'h') {
+        document.getElementById('settings-panel').classList.toggle('closed');
+        return;
+      }
+      if (!document.getElementById('local-kb-fallback').checked) return;
+      handleKeyEvent(e.key, true);
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (!document.getElementById('local-kb-fallback').checked) return;
+      handleKeyEvent(e.key, false);
+    });
+
+    function scheduleReconnect() {
+      clearTimeout(wsReconnectTimer);
+      wsReconnectTimer = setTimeout(() => {
+        if (!ws || ws.readyState === WebSocket.CLOSED) {
+          connectWS();
+        }
+      }, 2000);
+    }
+
+    function connectWS() {
+      clearTimeout(wsReconnectTimer);
+      if (ws) {
+        ws.onclose = null;
+        try { ws.close(); } catch (_) {}
+      }
+      const badge = document.getElementById('ws-badge');
+      badge.className = 'ws-badge connecting'; badge.textContent = '連線中...';
+      try {
+        ws = new WebSocket(document.getElementById('ws-url').value.trim());
+        ws.onopen = () => {
+          badge.className = 'ws-badge connected'; badge.textContent = '已連線';
+        };
+        ws.onerror = () => {
+          badge.className = 'ws-badge disconnected'; badge.textContent = '連線失敗';
+        };
+        ws.onclose = () => {
+          badge.className = 'ws-badge disconnected'; badge.textContent = '重連中...';
+          scheduleReconnect();
+        };
+        ws.onmessage = (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg.type === 'key') {
+              handleKeyEvent(msg.key, msg.action === 'down');
+            } else if (msg.type === 'config' && msg.data) {
+              applyConfig(msg.data);
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(msg.data));
+              setCfgStatus('已同步 overlay_config.json', false);
+            } else if (msg.type === 'config_error') {
+              setCfgStatus('儲存失敗: ' + (msg.error || '未知錯誤'), true);
+            }
+          } catch (_) {}
+        };
+      } catch (_) {
+        badge.className = 'ws-badge disconnected'; badge.textContent = 'URL 錯誤';
+        scheduleReconnect();
+      }
+    }
+    document.getElementById('ws-connect-btn').addEventListener('click', connectWS);
+
+    document.querySelectorAll('.module').forEach(mod => {
+      let dragging = false, moved = false, ox = 0, oy = 0;
+      mod.addEventListener('mousedown', (e) => {
+        if (document.getElementById('opt-lock-pos').checked) return;
+        dragging = true;
+        moved = false;
+        ox = e.clientX - mod.offsetLeft;
+        oy = e.clientY - mod.offsetTop;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging) return;
+        moved = true;
+        mod.style.left = (e.clientX - ox) + 'px';
+        mod.style.top = (e.clientY - oy) + 'px';
+      });
+      window.addEventListener('mouseup', () => {
+        if (!dragging) return;
+        dragging = false;
+        if (moved) {
+          storedPositions[mod.id] = {
+            left: parseInt(mod.style.left, 10) || 0,
+            top: parseInt(mod.style.top, 10) || 0
+          };
+          persistConfig(collectConfig(), { silent: true });
+        }
+      });
+    });
+
+    document.getElementById('toggle-settings-btn').addEventListener('click', () => {
+      document.getElementById('settings-panel').classList.toggle('closed');
+    });
+    document.getElementById('close-settings-btn').addEventListener('click', () => {
+      document.getElementById('settings-panel').classList.add('closed');
+    });
+
+    document.querySelectorAll('.tab-btn[data-panel]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn[data-panel]').forEach(b => b.classList.toggle('active', b === btn));
+        document.querySelectorAll('.tab-pane').forEach(pane => pane.classList.toggle('active', pane.id === btn.dataset.panel));
+      });
+    });
+
+    function applyPlatformTheme() {
+      const platKey = document.getElementById('opt-gp-platform').value;
+      const p = PLATFORMS[platKey] || PLATFORMS.XB;
+      document.getElementById('gp-plat-badge').textContent = platKey;
+      [0,1,2,3,4,5,6,7,8,9,12,13,14,15].forEach(idx => {
+        const el = document.getElementById('gp-btn-' + idx);
+        if (!el) return;
+        if (idx <= 3 && p.svgs && p.svgs[idx]) {
+          el.innerHTML = p.svgs[idx];
+        } else {
+          el.textContent = p.labels[idx] || el.textContent;
+        }
+        if (idx <= 3 && p.colors[idx]) {
+          el.style.borderColor = p.colors[idx];
+          el.style.color = p.colors[idx];
+        }
+      });
+    }
+
+    function applyUI() {
+      document.documentElement.style.setProperty('--accent', document.getElementById('opt-accent').value);
+      const scale = document.getElementById('opt-scale').value;
+      document.documentElement.style.setProperty('--overlay-scale', scale);
+      document.getElementById('opt-scale-val').textContent = parseFloat(scale).toFixed(2);
+      const subScale = parseFloat(document.getElementById('opt-sub-scale').value);
+      const safeSubScale = isNaN(subScale) ? 1 : subScale;
+      document.documentElement.style.setProperty('--sub-scale', safeSubScale);
+      document.getElementById('opt-sub-scale-val').textContent = safeSubScale.toFixed(2);
+      const kbOp = parseFloat(document.getElementById('opt-kb-opacity').value);
+      const gpOp = parseFloat(document.getElementById('opt-gp-opacity').value);
+      document.getElementById('mod-keyboard').style.opacity = isNaN(kbOp) ? 1 : kbOp;
+      document.getElementById('mod-gamepad').style.opacity = isNaN(gpOp) ? 1 : gpOp;
+      document.getElementById('opt-kb-opacity-val').textContent = Math.round((isNaN(kbOp) ? 1 : kbOp) * 100);
+      document.getElementById('opt-gp-opacity-val').textContent = Math.round((isNaN(gpOp) ? 1 : gpOp) * 100);
+      document.body.classList.toggle('layout-locked', document.getElementById('opt-lock-pos').checked);
+      document.getElementById('opt-dz-val').textContent = parseFloat(document.getElementById('opt-dz').value).toFixed(2);
+      document.body.classList.toggle('solid-bg', !document.getElementById('opt-transparent').checked);
+
+      const kbMode = document.getElementById('opt-kb-mode').value;
+      const gpMode = document.getElementById('opt-gp-mode').value;
+      document.getElementById('mod-keyboard').classList.toggle('hidden', kbMode === 'subtitle' || kbMode === 'none');
+      document.getElementById('kb-mode-badge').textContent = kbMode;
+      document.getElementById('mod-gamepad').classList.toggle('hidden', gpMode === 'subtitle' || gpMode === 'none');
+      document.getElementById('gp-sticks-visual').style.display = document.getElementById('opt-gp-show-sticks').checked ? 'flex' : 'none';
+      document.getElementById('gp-sticks-readout').style.display = document.getElementById('opt-gp-show-readout').checked ? 'flex' : 'none';
+
+      const needSubtitle = (kbMode === 'both' || kbMode === 'subtitle' || gpMode === 'both' || gpMode === 'subtitle');
+      const subBar = document.getElementById('subtitle-bar');
+      const subV = document.getElementById('opt-sub-vpos').value || 'bottom';
+      const subH = document.getElementById('opt-sub-hpos').value || 'center';
+      const subD = document.getElementById('opt-sub-dir').value || 'row';
+      subBar.className = `pos-${subV} pos-${subH} dir-${subD}` + (needSubtitle ? '' : ' hidden');
+      document.getElementById('mod-wheel').classList.toggle('hidden', !document.getElementById('opt-show-wheel').checked);
+
+      document.getElementById('note-keyboard').textContent = document.getElementById('inp-note-kb').value;
+      document.getElementById('note-gamepad').textContent = document.getElementById('inp-note-gp').value;
+      document.getElementById('note-wheel').textContent = document.getElementById('inp-note-wheel').value;
+      applyPlatformTheme();
+      clampModulePositions();
+    }
+
+    const storedPositions = JSON.parse(JSON.stringify(DEFAULT_POS));
+
+    const CFG_IDS = Object.keys(DEFAULT_CONFIG).filter(id => id !== 'mod-pos');
+    CFG_IDS.forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', applyUI);
+    });
+
+    function clampModulePositions() {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const scale = parseFloat(document.getElementById('opt-scale').value) || 1;
+      Object.keys(DEFAULT_POS).forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const p = storedPositions[id] || DEFAULT_POS[id];
+        let left = typeof p.left === 'number' ? p.left : DEFAULT_POS[id].left;
+        let top = typeof p.top === 'number' ? p.top : DEFAULT_POS[id].top;
+        if (!el.classList.contains('hidden')) {
+          const w = el.offsetWidth * scale;
+          const h = el.offsetHeight * scale;
+          if (vw > 0 && w > 0) left = Math.max(0, Math.min(left, Math.max(0, vw - w)));
+          if (vh > 0 && h > 0) top = Math.max(0, Math.min(top, Math.max(0, vh - h)));
+        }
+        el.style.left = Math.round(left) + 'px';
+        el.style.top = Math.round(top) + 'px';
+      });
+    }
+
+    window.addEventListener('resize', clampModulePositions);
+
+    function collectModulePositions() {
+      const pos = {};
+      Object.keys(DEFAULT_POS).forEach(id => {
+        const p = storedPositions[id] || DEFAULT_POS[id];
+        pos[id] = {
+          left: typeof p.left === 'number' ? p.left : DEFAULT_POS[id].left,
+          top: typeof p.top === 'number' ? p.top : DEFAULT_POS[id].top
+        };
+      });
+      return pos;
+    }
+
+    function applyModulePositions(pos) {
+      const merged = pos && typeof pos === 'object' ? pos : DEFAULT_POS;
+      Object.keys(DEFAULT_POS).forEach(id => {
+        const p = merged[id] || DEFAULT_POS[id];
+        storedPositions[id] = {
+          left: typeof p.left === 'number' ? p.left : DEFAULT_POS[id].left,
+          top: typeof p.top === 'number' ? p.top : DEFAULT_POS[id].top
+        };
+      });
+      clampModulePositions();
+    }
+
+    function collectConfig() {
+      const data = {};
+      CFG_IDS.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) data[id] = el.type === 'checkbox' ? el.checked : el.value;
+      });
+      data['mod-pos'] = collectModulePositions();
+      return data;
+    }
+
+    function applyConfig(cfg) {
+      if (!cfg) return;
+      CFG_IDS.forEach(id => {
+        if (!(id in cfg)) return;
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (el.type === 'checkbox') el.checked = !!cfg[id];
+        else el.value = cfg[id];
+      });
+      if (cfg['mod-pos']) applyModulePositions(cfg['mod-pos']);
+      applyUI();
+    }
+
+    function persistConfig(cfg, opts) {
+      const silent = opts && opts.silent;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'save_config', data: cfg }));
+        if (!silent) setCfgStatus('已儲存並推送至 server / OBS', false);
+      } else if (!silent) {
+        setCfgStatus('已儲存於本機瀏覽器（未連線至 server）', false);
+      }
+    }
+
+    document.getElementById('export-json-btn').addEventListener('click', () => {
+      const jsonStr = JSON.stringify(collectConfig(), null, 2);
+      document.getElementById('json-box').value = jsonStr;
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'overlay_config.json';
+      a.click();
+    });
+    document.getElementById('import-json-btn').addEventListener('click', () => document.getElementById('import-json-file').click());
+    document.getElementById('import-json-file').addEventListener('change', (e) => {
+      const f = e.target.files[0]; if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const cfg = JSON.parse(r.result);
+          document.getElementById('json-box').value = r.result;
+          applyConfig(cfg);
+          persistConfig(cfg);
+        } catch (_) { setCfgStatus('JSON 格式錯誤', true); }
+      };
+      r.readAsText(f);
+    });
+    document.getElementById('apply-json-btn').addEventListener('click', () => {
+      try {
+        const cfg = JSON.parse(document.getElementById('json-box').value);
+        applyConfig(cfg);
+        persistConfig(cfg);
+      } catch (_) { setCfgStatus('JSON 格式錯誤', true); }
+    });
+    document.getElementById('save-cfg-btn').addEventListener('click', () => {
+      persistConfig(collectConfig());
+    });
+    document.getElementById('clear-cfg-btn').addEventListener('click', () => {
+      if (!confirm('確定要重設所有設定為預設值並同步嗎？')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      applyConfig(DEFAULT_CONFIG);
+      persistConfig(collectConfig());
+    });
+
+    document.getElementById('reset-pos-btn').addEventListener('click', () => {
+      applyModulePositions(DEFAULT_POS);
+      persistConfig(collectConfig(), { silent: true });
+      setCfgStatus('已重設模組位置', false);
+    });
+
+    let gpManuallyDisabled = false;
+    let preferredGpId = '';
+    let lastGamepadSig = '';
+
+    document.getElementById('sel-gp-device').addEventListener('change', (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (val < 0) {
+        gpManuallyDisabled = true;
+        preferredGpId = '';
+      } else {
+        gpManuallyDisabled = false;
+        const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+        preferredGpId = (gps[val] && gps[val].id) ? gps[val].id : '';
+      }
+    });
+
+    function getGamepadSignature(gamepads) {
+      const parts = [];
+      for (let i = 0; i < gamepads.length; i++) {
+        if (gamepads[i]) parts.push(`${i}:${gamepads[i].id}`);
+      }
+      return parts.join('|');
+    }
+
+    function refreshDeviceSelectors(gamepads) {
+      lastGamepadSig = getGamepadSignature(gamepads);
+      ['sel-gp-device', 'sel-wheel-device', 'sel-pedal-device'].forEach(selId => {
+        const sel = document.getElementById(selId);
+        const prev = sel.value;
+        sel.innerHTML = '<option value="-1">停用 / 未綁定</option>';
+        for (let i = 0; i < gamepads.length; i++) {
+          if (!gamepads[i]) continue;
+          const opt = document.createElement('option');
+          opt.value = i;
+          opt.textContent = `[${i}] ${gamepads[i].id}`;
+          sel.appendChild(opt);
+        }
+
+        if (selId === 'sel-gp-device') {
+          if (gpManuallyDisabled) {
+            sel.value = '-1';
+            return;
+          }
+          // 優先配對原本的手掣 id（即使插槽編號改變）
+          if (preferredGpId) {
+            const matchIdx = Array.from(gamepads).findIndex(g => g && g.id === preferredGpId);
+            if (matchIdx >= 0) {
+              sel.value = String(matchIdx);
+              return;
+            }
+          }
+          // 若原本索引仍有效則保留
+          if (parseInt(prev, 10) >= 0 && [...sel.options].some(o => o.value === prev)) {
+            sel.value = prev;
+            const g = gamepads[parseInt(prev, 10)];
+            if (g) preferredGpId = g.id;
+            return;
+          }
+          // 自動綁定第一個可用手掣
+          if (sel.options.length > 1) {
+            sel.value = sel.options[1].value;
+            const g = gamepads[parseInt(sel.value, 10)];
+            if (g) preferredGpId = g.id;
+          } else {
+            sel.value = '-1';
+          }
+        } else {
+          if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+        }
+      });
+    }
+
+    window.addEventListener('gamepadconnected', () => refreshDeviceSelectors(navigator.getGamepads()));
+    window.addEventListener('gamepaddisconnected', () => refreshDeviceSelectors(navigator.getGamepads()));
+    document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => rawTab = btn.dataset.tab));
+
+    const fmtAxis = v => (v >= 0 ? '+' : '') + (Math.abs(v) < 0.005 ? 0 : v).toFixed(2);
+    const applyDz = (v, dz) => Math.abs(v) < dz ? 0 : v;
+    const normPedal = (v, inv) => Math.max(0, Math.min(100, inv ? 100 - ((v + 1) / 2) * 100 : ((v + 1) / 2) * 100));
+
+    function pollLoop() {
+      const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+      if (getGamepadSignature(gps) !== lastGamepadSig) {
+        refreshDeviceSelectors(gps);
+      }
+      const dz = parseFloat(document.getElementById('opt-dz').value) || 0;
+      const platKey = document.getElementById('opt-gp-platform').value;
+      const p = PLATFORMS[platKey] || PLATFORMS.XB;
+      const gpMode = document.getElementById('opt-gp-mode').value;
+
+      const gpIdx = parseInt(document.getElementById('sel-gp-device').value, 10);
+      const gp = gpIdx >= 0 ? gps[gpIdx] : null;
+      document.getElementById('gp-status-badge').textContent = gp ? 'Connected' : 'Disconnected';
+      if (gp) {
+        const lx = applyDz(gp.axes[0] || 0, dz), ly = applyDz(gp.axes[1] || 0, dz);
+        const rx = applyDz(gp.axes[2] || 0, dz), ry = applyDz(gp.axes[3] || 0, dz);
+        document.getElementById('ls-dot').style.transform = `translate(calc(-50% + ${lx * 14}px), calc(-50% + ${ly * 14}px))`;
+        document.getElementById('rs-dot').style.transform = `translate(calc(-50% + ${rx * 14}px), calc(-50% + ${ry * 14}px))`;
+        document.getElementById('ls-ring').classList.toggle('pressed', !!(gp.buttons[10] && gp.buttons[10].pressed));
+        document.getElementById('rs-ring').classList.toggle('pressed', !!(gp.buttons[11] && gp.buttons[11].pressed));
+        document.getElementById('ls-text').textContent = `L: ${fmtAxis(lx)}, ${fmtAxis(ly)}`;
+        document.getElementById('rs-text').textContent = `R: ${fmtAxis(rx)}, ${fmtAxis(ry)}`;
+
+        const showStickSub = document.getElementById('opt-gp-show-stick-sub').checked && (gpMode === 'both' || gpMode === 'subtitle');
+        const stickThresh = Math.max(dz, 0.35);
+        const lDir = getStickDirection(gp.axes[0] || 0, gp.axes[1] || 0, stickThresh);
+        const rDir = getStickDirection(gp.axes[2] || 0, gp.axes[3] || 0, stickThresh);
+        if (lDir !== prevStickDir.L) {
+          if (showStickSub) {
+            pushSubtitle('', null, 'gp-stick' + (lDir === 'C' ? ' is-center' : ''), createStickSvg('L', lDir));
+          }
+          prevStickDir.L = lDir;
+        }
+        if (rDir !== prevStickDir.R) {
+          if (showStickSub) {
+            pushSubtitle('', null, 'gp-stick' + (rDir === 'C' ? ' is-center' : ''), createStickSvg('R', rDir));
+          }
+          prevStickDir.R = rDir;
+        }
+
+        for (let idx = 0; idx <= 15; idx++) {
+          const pressed = !!(gp.buttons[idx] && gp.buttons[idx].pressed);
+          const el = document.getElementById('gp-btn-' + idx);
+          if (el) {
+            el.classList.toggle('active', pressed);
+            if (idx <= 3 && p.colors[idx]) el.style.background = pressed ? p.colors[idx] : 'rgba(255,255,255,0.08)';
+          }
+          if (pressed && !prevGpBtns[idx] && (gpMode === 'both' || gpMode === 'subtitle')) {
+            const svgHtml = (idx <= 3 && p.svgs && p.svgs[idx]) ? p.svgs[idx] : null;
+            pushSubtitle(p.labels[idx] || `B${idx}`, idx <= 3 ? (p.colors[idx] || null) : null, getGpSubClass(idx), svgHtml);
+          }
+          prevGpBtns[idx] = pressed;
+        }
+      }
+
+      const whIdx = parseInt(document.getElementById('sel-wheel-device').value, 10);
+      const pdIdx = parseInt(document.getElementById('sel-pedal-device').value, 10);
+      const wh = whIdx >= 0 ? gps[whIdx] : null;
+      const pd = pdIdx >= 0 ? gps[pdIdx] : wh;
+      document.getElementById('wheel-status-badge').textContent = (wh || pd) ? 'Connected' : 'Disconnected';
+      if (wh) {
+        const steerVal = applyDz(wh.axes[parseInt(document.getElementById('ax-steer').value, 10) || 0] || 0, dz);
+        const deg = steerVal * ((parseInt(document.getElementById('opt-wheel-deg').value, 10) || 900) / 2);
+        document.getElementById('wheel-ring').style.transform = `rotate(${deg}deg)`;
+        document.getElementById('wheel-angle').textContent = `${Math.round(deg)}°`;
+      }
+      if (pd) {
+        document.getElementById('pedal-throttle').style.height = normPedal(pd.axes[parseInt(document.getElementById('ax-throttle').value, 10) || 0] ?? -1, document.getElementById('inv-throttle').checked) + '%';
+        document.getElementById('pedal-brake').style.height = normPedal(pd.axes[parseInt(document.getElementById('ax-brake').value, 10) || 0] ?? -1, document.getElementById('inv-brake').checked) + '%';
+        document.getElementById('pedal-clutch').style.height = normPedal(pd.axes[parseInt(document.getElementById('ax-clutch').value, 10) || 0] ?? -1, document.getElementById('inv-clutch').checked) + '%';
+      }
+
+      const target = rawTab === 'gp' ? gp : (rawTab === 'wheel' ? wh : pd);
+      document.getElementById('raw-output').textContent = target
+        ? `[${rawTab.toUpperCase()}] ${target.id}\nAxes:\n${target.axes.map((a, i) => `A${i}: ${fmtAxis(a)}`).join('  ')}\nButtons:\n${target.buttons.map((b, i) => b.pressed ? `B${i}` : null).filter(Boolean).join(', ') || '無'}`
+        : `[${rawTab.toUpperCase()}] 未綁定或未偵測到裝置`;
+
+      requestAnimationFrame(pollLoop);
+    }
+
+    (function init() {
+      applyConfig(DEFAULT_CONFIG);
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved) applyConfig(saved);
+      } catch (_) {}
+      refreshDeviceSelectors(navigator.getGamepads ? navigator.getGamepads() : []);
+      connectWS();
+      requestAnimationFrame(pollLoop);
+    })();
+  </script>
+</body>
+</html>

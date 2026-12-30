@@ -1,0 +1,47 @@
+{
+  "ws-url": "ws://localhost:8765",
+  "local-kb-fallback": false,
+  "opt-accent": "#3b4aba",
+  "opt-scale": "0.5",
+  "opt-kb-opacity": "0.5",
+  "opt-gp-opacity": "0.5",
+  "opt-lock-pos": false,
+  "opt-transparent": true,
+  "opt-sub-vpos": "bottom",
+  "opt-sub-hpos": "left",
+  "opt-sub-dir": "column",
+  "opt-sub-scale": "1",
+  "opt-kb-mode": "both",
+  "opt-gp-mode": "both",
+  "opt-gp-platform": "XB",
+  "opt-gp-show-sticks": true,
+  "opt-gp-show-readout": false,
+  "opt-gp-show-stick-sub": true,
+  "opt-show-wheel": false,
+  "inp-note-kb": "",
+  "inp-note-gp": "",
+  "inp-note-wheel": "",
+  "opt-wheel-deg": "900",
+  "opt-dz": "0.05",
+  "ax-steer": "0",
+  "ax-throttle": "1",
+  "inv-throttle": false,
+  "ax-brake": "2",
+  "inv-brake": false,
+  "ax-clutch": "3",
+  "inv-clutch": false,
+  "mod-pos": {
+    "mod-keyboard": {
+      "left": 272,
+      "top": 943
+    },
+    "mod-gamepad": {
+      "left": 79,
+      "top": 947
+    },
+    "mod-wheel": {
+      "left": 68,
+      "top": 594
+    }
+  }
+}
