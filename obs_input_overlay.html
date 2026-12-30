@@ -543,128 +543,134 @@
   <!-- 固定底部字幕軌道 -->
   <div id="subtitle-bar"></div>
 
-  <button id="toggle-settings-btn">設定 (H)</button>
+  <button id="toggle-settings-btn" data-i18n="toggleBtn">設定 (H)</button>
 
   <aside id="settings-panel" class="closed">
     <div class="sp-header">
       <div class="sp-title-row">
-        <h2>Overlay 設定</h2>
-        <button class="btn sm" id="close-settings-btn">關閉</button>
+        <h2 data-i18n="panelTitle">Overlay 設定</h2>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <select id="opt-lang" style="width:auto;padding:4px 6px;font-size:11px;" aria-label="Language">
+            <option value="zh-HK">繁中</option>
+            <option value="en">EN</option>
+          </select>
+          <button class="btn sm" id="close-settings-btn" data-i18n="closeBtn">關閉</button>
+        </div>
       </div>
       <div class="sp-ws-bar">
         <span style="display:flex;align-items:center;gap:6px;">
           <span>Server</span>
           <span id="ws-badge" class="ws-badge disconnected">未連線</span>
         </span>
-        <button class="btn sm" id="ws-connect-btn">重連</button>
+        <button class="btn sm" id="ws-connect-btn" data-i18n="reconnectBtn">重連</button>
       </div>
     </div>
 
     <div class="sp-tabs">
-      <button class="tab-btn active" data-panel="pane-display">顯示</button>
-      <button class="tab-btn" data-panel="pane-device">裝置</button>
-      <button class="tab-btn" data-panel="pane-advanced">進階</button>
+      <button class="tab-btn active" data-panel="pane-display" data-i18n="tabDisplay">顯示</button>
+      <button class="tab-btn" data-panel="pane-device" data-i18n="tabDevice">裝置</button>
+      <button class="tab-btn" data-panel="pane-advanced" data-i18n="tabAdvanced">進階</button>
     </div>
 
     <div class="sp-body">
       <!-- Tab 1: 顯示 -->
       <div class="tab-pane active" id="pane-display">
         <div class="sec">
-          <div class="sec-title">顯示模式</div>
+          <div class="sec-title" data-i18n="secDisplayMode">顯示模式</div>
           <div class="field">
-            <label>手掣平台配色</label>
+            <label data-i18n="lblPlatform">手掣平台配色</label>
             <select id="opt-gp-platform">
-              <option value="XB">Xbox (XB) — A / B / X / Y</option>
-              <option value="PS">PlayStation (PS) — SVG 圖像</option>
-              <option value="NS">Nintendo Switch (NS) — B / A / Y / X</option>
+              <option value="XB" data-i18n="optPlatXB">Xbox (XB) — A / B / X / Y</option>
+              <option value="PS" data-i18n="optPlatPS">PlayStation (PS) — SVG 圖像</option>
+              <option value="NS" data-i18n="optPlatNS">Nintendo Switch (NS) — B / A / Y / X</option>
             </select>
           </div>
           <div class="grid-2">
             <div class="field">
-              <label>鍵盤模式</label>
+              <label data-i18n="lblKbMode">鍵盤模式</label>
               <select id="opt-kb-mode">
-                <option value="both" selected>鍵盤 + 字幕</option>
-                <option value="visual">只顯示鍵盤</option>
-                <option value="subtitle">只顯示字幕</option>
-                <option value="none">隱藏</option>
+                <option value="both" selected data-i18n="optKbBoth">鍵盤 + 字幕</option>
+                <option value="visual" data-i18n="optKbVisual">只顯示鍵盤</option>
+                <option value="subtitle" data-i18n="optSubOnly">只顯示字幕</option>
+                <option value="none" data-i18n="optHide">隱藏</option>
               </select>
             </div>
             <div class="field">
-              <label>Gamepad 模式</label>
+              <label data-i18n="lblGpMode">Gamepad 模式</label>
               <select id="opt-gp-mode">
-                <option value="both" selected>手掣 + 字幕</option>
-                <option value="visual">只顯示手掣</option>
-                <option value="subtitle">只顯示字幕</option>
-                <option value="none">隱藏</option>
+                <option value="both" selected data-i18n="optGpBoth">手掣 + 字幕</option>
+                <option value="visual" data-i18n="optGpVisual">只顯示手掣</option>
+                <option value="subtitle" data-i18n="optSubOnly">只顯示字幕</option>
+                <option value="none" data-i18n="optHide">隱藏</option>
               </select>
             </div>
           </div>
           <div class="field-row" style="margin-top:8px;">
-            <label class="check-label"><input type="checkbox" id="opt-gp-show-sticks" checked /> 搖桿圖</label>
-            <label class="check-label"><input type="checkbox" id="opt-gp-show-readout" checked /> 搖桿讀數</label>
+            <label class="check-label"><input type="checkbox" id="opt-gp-show-sticks" checked /> <span data-i18n="chkSticks">搖桿圖</span></label>
+            <label class="check-label"><input type="checkbox" id="opt-gp-show-readout" checked /> <span data-i18n="chkReadout">搖桿讀數</span></label>
           </div>
           <div class="field-row">
-            <label class="check-label"><input type="checkbox" id="opt-gp-show-stick-sub" checked /> 字幕顯示 LS/RS 方向</label>
-            <label class="check-label"><input type="checkbox" id="opt-show-wheel" /> 軚盤/腳踏</label>
+            <label class="check-label"><input type="checkbox" id="opt-gp-show-stick-sub" checked /> <span data-i18n="chkStickSub">字幕顯示 LS/RS 方向</span></label>
+            <label class="check-label"><input type="checkbox" id="opt-show-wheel" /> <span data-i18n="chkWheel">軚盤/腳踏</span></label>
           </div>
         </div>
 
         <div class="sec">
-          <div class="sec-title">字幕位置與排列</div>
+          <div class="sec-title" data-i18n="secSubtitle">字幕位置與排列</div>
           <div class="grid-2">
             <div class="field">
-              <label>垂直位置</label>
+              <label data-i18n="lblSubV">垂直位置</label>
               <select id="opt-sub-vpos">
-                <option value="bottom" selected>底部</option>
-                <option value="top">頂部</option>
+                <option value="bottom" selected data-i18n="optBottom">底部</option>
+                <option value="top" data-i18n="optTop">頂部</option>
               </select>
             </div>
             <div class="field">
-              <label>水平位置</label>
+              <label data-i18n="lblSubH">水平位置</label>
               <select id="opt-sub-hpos">
-                <option value="left">左</option>
-                <option value="center" selected>中</option>
-                <option value="right">右</option>
+                <option value="left" data-i18n="optLeft">左</option>
+                <option value="center" selected data-i18n="optCenter">中</option>
+                <option value="right" data-i18n="optRight">右</option>
               </select>
             </div>
           </div>
           <div class="field" style="margin-top:8px;">
-            <label>排列方向</label>
+            <label data-i18n="lblSubDir">排列方向</label>
             <select id="opt-sub-dir">
-              <option value="row" selected>水平（預設）</option>
-              <option value="column">垂直（最新在底）</option>
+              <option value="row" selected data-i18n="optDirRow">水平（預設）</option>
+              <option value="column" data-i18n="optDirCol">垂直（最新在底）</option>
             </select>
           </div>
           <div class="field-row" style="margin-top:8px;">
-            <span>字幕縮放 (<span id="opt-sub-scale-val">1.00</span>x)</span>
+            <span><span data-i18n="lblSubScale">字幕縮放</span> (<span id="opt-sub-scale-val">1.00</span>x)</span>
             <input type="range" id="opt-sub-scale" min="0.5" max="2" step="0.05" value="1" />
           </div>
         </div>
 
         <div class="sec">
-          <div class="sec-title">外觀與版面</div>
+          <div class="sec-title" data-i18n="secAppearance">外觀與版面</div>
           <div class="field-row">
-            <span>主色調</span>
+            <span data-i18n="lblAccent">主色調</span>
             <input type="color" id="opt-accent" value="#00b4ff" />
           </div>
           <div class="field-row">
-            <span>縮放 (<span id="opt-scale-val">1.00</span>x)</span>
+            <span><span data-i18n="lblScale">縮放</span> (<span id="opt-scale-val">1.00</span>x)</span>
             <input type="range" id="opt-scale" min="0.5" max="1.8" step="0.05" value="1" />
           </div>
           <div class="field-row">
-            <span>鍵盤透明度 (<span id="opt-kb-opacity-val">100</span>%)</span>
+            <span><span data-i18n="lblKbOpacity">鍵盤透明度</span> (<span id="opt-kb-opacity-val">100</span>%)</span>
             <input type="range" id="opt-kb-opacity" min="0.1" max="1" step="0.05" value="1" />
           </div>
           <div class="field-row">
-            <span>手掣透明度 (<span id="opt-gp-opacity-val">100</span>%)</span>
+            <span><span data-i18n="lblGpOpacity">手掣透明度</span> (<span id="opt-gp-opacity-val">100</span>%)</span>
             <input type="range" id="opt-gp-opacity" min="0.1" max="1" step="0.05" value="1" />
           </div>
           <div class="field-row">
-            <label class="check-label"><input type="checkbox" id="opt-lock-pos" /> 鎖定畫面位置</label>
-            <button class="btn sm" id="reset-pos-btn">重設位置</button>
+            <label class="check-label"><input type="checkbox" id="opt-lock-pos" /> <span data-i18n="chkLockPos">鎖定畫面位置</span></label>
+            <button class="btn sm" id="reset-pos-btn" data-i18n="btnResetPos">重設位置</button>
           </div>
           <div class="field-row">
-            <label class="check-label"><input type="checkbox" id="opt-transparent" checked /> 透明背景 (OBS)</label>
+            <label class="check-label"><input type="checkbox" id="opt-transparent" checked /> <span data-i18n="chkTransparent">透明背景 (OBS)</span></label>
           </div>
         </div>
       </div>
@@ -672,12 +678,12 @@
       <!-- Tab 2: 裝置 -->
       <div class="tab-pane" id="pane-device">
         <div class="sec">
-          <div class="sec-title">設備綁定</div>
-          <div class="field"><label>Gamepad 裝置</label><select id="sel-gp-device"></select></div>
-          <div class="field"><label>軚盤裝置</label><select id="sel-wheel-device"></select></div>
-          <div class="field"><label>腳踏裝置</label><select id="sel-pedal-device"></select></div>
+          <div class="sec-title" data-i18n="secDeviceBind">設備綁定</div>
+          <div class="field"><label data-i18n="lblGpDev">Gamepad 裝置</label><select id="sel-gp-device"></select></div>
+          <div class="field"><label data-i18n="lblWheelDev">軚盤裝置</label><select id="sel-wheel-device"></select></div>
+          <div class="field"><label data-i18n="lblPedalDev">腳踏裝置</label><select id="sel-pedal-device"></select></div>
           <div class="field-row" style="margin-top:8px;">
-            <span>最大轉向角度</span>
+            <span data-i18n="lblWheelDeg">最大轉向角度</span>
             <select id="opt-wheel-deg" style="width:100px;">
               <option value="360">360°</option><option value="540">540°</option>
               <option value="900" selected>900°</option><option value="1080">1080°</option>
@@ -690,19 +696,19 @@
         </div>
 
         <div class="sec">
-          <div class="sec-title">軚盤 / 腳踏 Axis 映射</div>
-          <div class="field-row"><span>轉向 Axis</span><input type="number" id="ax-steer" min="0" max="15" value="0" style="width:64px;" /></div>
-          <div class="field-row"><span>油門 Axis</span><input type="number" id="ax-throttle" min="0" max="15" value="1" style="width:64px;" /><label class="check-label"><input type="checkbox" id="inv-throttle" /> 反轉</label></div>
-          <div class="field-row"><span>煞車 Axis</span><input type="number" id="ax-brake" min="0" max="15" value="2" style="width:64px;" /><label class="check-label"><input type="checkbox" id="inv-brake" /> 反轉</label></div>
-          <div class="field-row"><span>離合器 Axis</span><input type="number" id="ax-clutch" min="0" max="15" value="3" style="width:64px;" /><label class="check-label"><input type="checkbox" id="inv-clutch" /> 反轉</label></div>
+          <div class="sec-title" data-i18n="secAxisMap">軚盤 / 腳踏 Axis 映射</div>
+          <div class="field-row"><span data-i18n="lblAxSteer">轉向 Axis</span><input type="number" id="ax-steer" min="0" max="15" value="0" style="width:64px;" /></div>
+          <div class="field-row"><span data-i18n="lblAxThrottle">油門 Axis</span><input type="number" id="ax-throttle" min="0" max="15" value="1" style="width:64px;" /><label class="check-label"><input type="checkbox" id="inv-throttle" /> <span data-i18n="chkInvert">反轉</span></label></div>
+          <div class="field-row"><span data-i18n="lblAxBrake">煞車 Axis</span><input type="number" id="ax-brake" min="0" max="15" value="2" style="width:64px;" /><label class="check-label"><input type="checkbox" id="inv-brake" /> <span data-i18n="chkInvert">反轉</span></label></div>
+          <div class="field-row"><span data-i18n="lblAxClutch">離合器 Axis</span><input type="number" id="ax-clutch" min="0" max="15" value="3" style="width:64px;" /><label class="check-label"><input type="checkbox" id="inv-clutch" /> <span data-i18n="chkInvert">反轉</span></label></div>
         </div>
 
         <div class="sec">
-          <div class="sec-title">Raw Monitor 除錯</div>
+          <div class="sec-title" data-i18n="secRaw">Raw Monitor 除錯</div>
           <div class="field-row">
-            <button class="btn sm" data-tab="gp">手掣</button>
-            <button class="btn sm" data-tab="wheel">軚盤</button>
-            <button class="btn sm" data-tab="pedal">腳踏</button>
+            <button class="btn sm" data-tab="gp" data-i18n="tabGp">手掣</button>
+            <button class="btn sm" data-tab="wheel" data-i18n="tabWheel">軚盤</button>
+            <button class="btn sm" data-tab="pedal" data-i18n="tabPedal">腳踏</button>
           </div>
           <div class="raw-box" id="raw-output">請接上裝置並按任意鍵喚醒...</div>
         </div>
@@ -711,33 +717,33 @@
       <!-- Tab 3: 進階 -->
       <div class="tab-pane" id="pane-advanced">
         <div class="sec">
-          <div class="sec-title">連線與測試</div>
+          <div class="sec-title" data-i18n="secConnTest">連線與測試</div>
           <div class="field"><label>WebSocket URL</label><input type="text" id="ws-url" value="ws://localhost:8765" /></div>
           <div class="field-row" style="margin-top:6px;">
-            <label class="check-label"><input type="checkbox" id="local-kb-fallback" checked /> 本地按鍵測試</label>
+            <label class="check-label"><input type="checkbox" id="local-kb-fallback" checked /> <span data-i18n="chkLocalKb">本地按鍵測試</span></label>
           </div>
         </div>
 
         <div class="sec">
-          <div class="sec-title">模組備註文字</div>
-          <div class="field"><label>鍵盤備註</label><input type="text" id="inp-note-kb" placeholder="可留空" /></div>
-          <div class="field"><label>Gamepad 備註</label><input type="text" id="inp-note-gp" placeholder="可留空" /></div>
-          <div class="field"><label>軚盤/腳踏備註</label><input type="text" id="inp-note-wheel" placeholder="可留空" /></div>
+          <div class="sec-title" data-i18n="secNotes">模組備註文字</div>
+          <div class="field"><label data-i18n="lblNoteKb">鍵盤備註</label><input type="text" id="inp-note-kb" placeholder="可留空" data-i18n-placeholder="phOptional" /></div>
+          <div class="field"><label data-i18n="lblNoteGp">Gamepad 備註</label><input type="text" id="inp-note-gp" placeholder="可留空" data-i18n-placeholder="phOptional" /></div>
+          <div class="field"><label data-i18n="lblNoteWheel">軚盤/腳踏備註</label><input type="text" id="inp-note-wheel" placeholder="可留空" data-i18n-placeholder="phOptional" /></div>
         </div>
 
         <div class="sec">
-          <div class="sec-title">JSON 備份與匯入</div>
+          <div class="sec-title" data-i18n="secJson">JSON 備份與匯入</div>
           <div class="field-row">
-            <button class="btn sm" id="export-json-btn">匯出 JSON</button>
-            <button class="btn sm" id="import-json-btn">匯入檔案</button>
-            <button class="btn sm" id="clear-cfg-btn">重設全部</button>
+            <button class="btn sm" id="export-json-btn" data-i18n="btnExport">匯出 JSON</button>
+            <button class="btn sm" id="import-json-btn" data-i18n="btnImport">匯入檔案</button>
+            <button class="btn sm" id="clear-cfg-btn" data-i18n="btnResetAll">重設全部</button>
             <input type="file" id="import-json-file" accept=".json" style="display:none;" />
           </div>
           <div class="field" style="margin-top:6px;">
-            <textarea id="json-box" rows="4" placeholder="貼上 JSON 後按套用..."></textarea>
+            <textarea id="json-box" rows="4" placeholder="貼上 JSON 後按套用..." data-i18n-placeholder="phJson"></textarea>
           </div>
           <div class="field-row" style="margin-top:6px;">
-            <button class="btn sm" id="apply-json-btn">套用 JSON</button>
+            <button class="btn sm" id="apply-json-btn" data-i18n="btnApplyJson">套用 JSON</button>
           </div>
         </div>
       </div>
@@ -745,7 +751,7 @@
 
     <div class="sp-footer">
       <div class="sp-footer-row">
-        <button class="btn primary" id="save-cfg-btn">儲存並同步</button>
+        <button class="btn primary" id="save-cfg-btn" data-i18n="btnSaveSync">儲存並同步</button>
       </div>
       <div class="cfg-status" id="cfg-status"></div>
     </div>
@@ -759,6 +765,7 @@
     };
 
     const DEFAULT_CONFIG = {
+      "opt-lang": "zh-HK",
       "ws-url": "ws://localhost:8765",
       "local-kb-fallback": true,
       "opt-accent": "#00b4ff",
@@ -870,6 +877,103 @@
       kbGrid.appendChild(rEl);
     });
 
+    const I18N = {
+      "zh-HK": {
+        toggleBtn: "設定 (H)", panelTitle: "Overlay 設定", closeBtn: "關閉", reconnectBtn: "重連",
+        tabDisplay: "顯示", tabDevice: "裝置", tabAdvanced: "進階",
+        secDisplayMode: "顯示模式", lblPlatform: "手掣平台配色",
+        optPlatXB: "Xbox (XB) — A / B / X / Y", optPlatPS: "PlayStation (PS) — SVG 圖像", optPlatNS: "Nintendo Switch (NS) — B / A / Y / X",
+        lblKbMode: "鍵盤模式", optKbBoth: "鍵盤 + 字幕", optKbVisual: "只顯示鍵盤", optSubOnly: "只顯示字幕", optHide: "隱藏",
+        lblGpMode: "Gamepad 模式", optGpBoth: "手掣 + 字幕", optGpVisual: "只顯示手掣",
+        chkSticks: "搖桿圖", chkReadout: "搖桿讀數", chkStickSub: "字幕顯示 LS/RS 方向", chkWheel: "軚盤/腳踏",
+        secSubtitle: "字幕位置與排列", lblSubV: "垂直位置", optBottom: "底部", optTop: "頂部",
+        lblSubH: "水平位置", optLeft: "左", optCenter: "中", optRight: "右",
+        lblSubDir: "排列方向", optDirRow: "水平（預設）", optDirCol: "垂直（最新在底）", lblSubScale: "字幕縮放",
+        secAppearance: "外觀與版面", lblAccent: "主色調", lblScale: "縮放",
+        lblKbOpacity: "鍵盤透明度", lblGpOpacity: "手掣透明度",
+        chkLockPos: "鎖定畫面位置", btnResetPos: "重設位置", chkTransparent: "透明背景 (OBS)",
+        secDeviceBind: "設備綁定", lblGpDev: "Gamepad 裝置", lblWheelDev: "軚盤裝置", lblPedalDev: "腳踏裝置",
+        lblWheelDeg: "最大轉向角度", secAxisMap: "軚盤 / 腳踏 Axis 映射",
+        lblAxSteer: "轉向 Axis", lblAxThrottle: "油門 Axis", lblAxBrake: "煞車 Axis", lblAxClutch: "離合器 Axis", chkInvert: "反轉",
+        secRaw: "Raw Monitor 除錯", tabGp: "手掣", tabWheel: "軚盤", tabPedal: "腳踏",
+        secConnTest: "連線與測試", chkLocalKb: "本地按鍵測試",
+        secNotes: "模組備註文字", lblNoteKb: "鍵盤備註", lblNoteGp: "Gamepad 備註", lblNoteWheel: "軚盤/腳踏備註", phOptional: "可留空",
+        secJson: "JSON 備份與匯入", btnExport: "匯出 JSON", btnImport: "匯入檔案", btnResetAll: "重設全部",
+        phJson: "貼上 JSON 後按套用...", btnApplyJson: "套用 JSON", btnSaveSync: "儲存並同步",
+        wsDisconnected: "未連線", wsConnecting: "連線中...", wsConnected: "已連線", wsFailed: "連線失敗", wsReconnecting: "重連中...", wsBadUrl: "URL 錯誤",
+        msgSynced: "已同步 overlay_config.json", msgSaveErr: "儲存失敗: ", msgUnknownErr: "未知錯誤",
+        msgSavedPush: "已儲存並推送至 server / OBS", msgSavedLocal: "已儲存於本機瀏覽器（未連線至 server）",
+        msgBadJson: "JSON 格式錯誤", msgPosReset: "已重設模組位置",
+        confirmResetAll: "確定要重設所有設定為預設值並同步嗎？",
+        optUnbound: "停用 / 未綁定", rawNone: "無", rawUnbound: "未綁定或未偵測到裝置"
+      },
+      en: {
+        toggleBtn: "Settings (H)", panelTitle: "Overlay Settings", closeBtn: "Close", reconnectBtn: "Reconnect",
+        tabDisplay: "Display", tabDevice: "Devices", tabAdvanced: "Advanced",
+        secDisplayMode: "Display Mode", lblPlatform: "Controller Layout",
+        optPlatXB: "Xbox (XB) — A / B / X / Y", optPlatPS: "PlayStation (PS) — SVG Icons", optPlatNS: "Nintendo Switch (NS) — B / A / Y / X",
+        lblKbMode: "Keyboard Mode", optKbBoth: "Keyboard + History", optKbVisual: "Keyboard Only", optSubOnly: "History Only", optHide: "Hidden",
+        lblGpMode: "Gamepad Mode", optGpBoth: "Gamepad + History", optGpVisual: "Gamepad Only",
+        chkSticks: "Stick Visuals", chkReadout: "Stick Readout", chkStickSub: "LS/RS in History", chkWheel: "Wheel / Pedals",
+        secSubtitle: "History Position & Layout", lblSubV: "Vertical", optBottom: "Bottom", optTop: "Top",
+        lblSubH: "Horizontal", optLeft: "Left", optCenter: "Center", optRight: "Right",
+        lblSubDir: "Direction", optDirRow: "Horizontal (Default)", optDirCol: "Vertical (Newest Bottom)", lblSubScale: "History Scale",
+        secAppearance: "Appearance & Layout", lblAccent: "Accent Color", lblScale: "Module Scale",
+        lblKbOpacity: "Keyboard Opacity", lblGpOpacity: "Gamepad Opacity",
+        chkLockPos: "Lock Positions", btnResetPos: "Reset Pos", chkTransparent: "Transparent BG (OBS)",
+        secDeviceBind: "Device Binding", lblGpDev: "Gamepad Device", lblWheelDev: "Wheel Device", lblPedalDev: "Pedal Device",
+        lblWheelDeg: "Max Wheel Angle", secAxisMap: "Wheel / Pedal Axis Mapping",
+        lblAxSteer: "Steer Axis", lblAxThrottle: "Throttle Axis", lblAxBrake: "Brake Axis", lblAxClutch: "Clutch Axis", chkInvert: "Invert",
+        secRaw: "Raw Monitor Debug", tabGp: "Gamepad", tabWheel: "Wheel", tabPedal: "Pedals",
+        secConnTest: "Connection & Testing", chkLocalKb: "Local Keyboard Test",
+        secNotes: "Module Notes", lblNoteKb: "Keyboard Note", lblNoteGp: "Gamepad Note", lblNoteWheel: "Wheel / Pedals Note", phOptional: "Optional",
+        secJson: "JSON Backup & Import", btnExport: "Export JSON", btnImport: "Import File", btnResetAll: "Reset All",
+        phJson: "Paste JSON and click Apply...", btnApplyJson: "Apply JSON", btnSaveSync: "Save & Sync",
+        wsDisconnected: "Disconnected", wsConnecting: "Connecting...", wsConnected: "Connected", wsFailed: "Failed", wsReconnecting: "Reconnecting...", wsBadUrl: "Invalid URL",
+        msgSynced: "Synced overlay_config.json", msgSaveErr: "Save failed: ", msgUnknownErr: "Unknown error",
+        msgSavedPush: "Saved & pushed to server / OBS", msgSavedLocal: "Saved locally (server offline)",
+        msgBadJson: "Invalid JSON format", msgPosReset: "Module positions reset",
+        confirmResetAll: "Reset all settings to defaults and sync?",
+        optUnbound: "Disabled / Unbound", rawNone: "None", rawUnbound: "No device bound or detected"
+      }
+    };
+
+    let lastWsStateKey = 'wsDisconnected';
+    let lastWsStateClass = 'disconnected';
+
+    function getLang() {
+      const el = document.getElementById('opt-lang');
+      return (el && el.value === 'en') ? 'en' : 'zh-HK';
+    }
+
+    function t(key) {
+      const lang = getLang();
+      return (I18N[lang] && I18N[lang][key]) || I18N['zh-HK'][key] || key;
+    }
+
+    function setWsBadge(stateKey, badgeClass) {
+      lastWsStateKey = stateKey;
+      lastWsStateClass = badgeClass;
+      const badge = document.getElementById('ws-badge');
+      badge.className = 'ws-badge ' + badgeClass;
+      badge.textContent = t(stateKey);
+    }
+
+    function applyLanguage() {
+      const lang = getLang();
+      document.documentElement.lang = lang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.dataset.i18n);
+      });
+      document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+        el.placeholder = t(el.dataset.i18nPlaceholder);
+      });
+      setWsBadge(lastWsStateKey, lastWsStateClass);
+      document.querySelectorAll('#sel-gp-device option[value="-1"], #sel-wheel-device option[value="-1"], #sel-pedal-device option[value="-1"]').forEach(opt => {
+        opt.textContent = t('optUnbound');
+      });
+    }
+
     const activeKeys = new Set();
     const prevGpBtns = {};
     const prevStickDir = { L: 'C', R: 'C' };
@@ -979,18 +1083,17 @@
         ws.onclose = null;
         try { ws.close(); } catch (_) {}
       }
-      const badge = document.getElementById('ws-badge');
-      badge.className = 'ws-badge connecting'; badge.textContent = '連線中...';
+      setWsBadge('wsConnecting', 'connecting');
       try {
         ws = new WebSocket(document.getElementById('ws-url').value.trim());
         ws.onopen = () => {
-          badge.className = 'ws-badge connected'; badge.textContent = '已連線';
+          setWsBadge('wsConnected', 'connected');
         };
         ws.onerror = () => {
-          badge.className = 'ws-badge disconnected'; badge.textContent = '連線失敗';
+          setWsBadge('wsFailed', 'disconnected');
         };
         ws.onclose = () => {
-          badge.className = 'ws-badge disconnected'; badge.textContent = '重連中...';
+          setWsBadge('wsReconnecting', 'disconnected');
           scheduleReconnect();
         };
         ws.onmessage = (ev) => {
@@ -1001,14 +1104,14 @@
             } else if (msg.type === 'config' && msg.data) {
               applyConfig(msg.data);
               localStorage.setItem(STORAGE_KEY, JSON.stringify(msg.data));
-              setCfgStatus('已同步 overlay_config.json', false);
+              setCfgStatus(t('msgSynced'), false);
             } else if (msg.type === 'config_error') {
-              setCfgStatus('儲存失敗: ' + (msg.error || '未知錯誤'), true);
+              setCfgStatus(t('msgSaveErr') + (msg.error || t('msgUnknownErr')), true);
             }
           } catch (_) {}
         };
       } catch (_) {
-        badge.className = 'ws-badge disconnected'; badge.textContent = 'URL 錯誤';
+        setWsBadge('wsBadUrl', 'disconnected');
         scheduleReconnect();
       }
     }
@@ -1114,6 +1217,7 @@
       document.getElementById('note-gamepad').textContent = document.getElementById('inp-note-gp').value;
       document.getElementById('note-wheel').textContent = document.getElementById('inp-note-wheel').value;
       applyPlatformTheme();
+      applyLanguage();
       clampModulePositions();
     }
 
@@ -1200,9 +1304,9 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
       if (ws && ws.readyState === WebSocket.OPEN) {
         ws.send(JSON.stringify({ type: 'save_config', data: cfg }));
-        if (!silent) setCfgStatus('已儲存並推送至 server / OBS', false);
+        if (!silent) setCfgStatus(t('msgSavedPush'), false);
       } else if (!silent) {
-        setCfgStatus('已儲存於本機瀏覽器（未連線至 server）', false);
+        setCfgStatus(t('msgSavedLocal'), false);
       }
     }
 
@@ -1225,7 +1329,7 @@
           document.getElementById('json-box').value = r.result;
           applyConfig(cfg);
           persistConfig(cfg);
-        } catch (_) { setCfgStatus('JSON 格式錯誤', true); }
+        } catch (_) { setCfgStatus(t('msgBadJson'), true); }
       };
       r.readAsText(f);
     });
@@ -1234,13 +1338,13 @@
         const cfg = JSON.parse(document.getElementById('json-box').value);
         applyConfig(cfg);
         persistConfig(cfg);
-      } catch (_) { setCfgStatus('JSON 格式錯誤', true); }
+      } catch (_) { setCfgStatus(t('msgBadJson'), true); }
     });
     document.getElementById('save-cfg-btn').addEventListener('click', () => {
       persistConfig(collectConfig());
     });
     document.getElementById('clear-cfg-btn').addEventListener('click', () => {
-      if (!confirm('確定要重設所有設定為預設值並同步嗎？')) return;
+      if (!confirm(t('confirmResetAll'))) return;
       localStorage.removeItem(STORAGE_KEY);
       applyConfig(DEFAULT_CONFIG);
       persistConfig(collectConfig());
@@ -1249,7 +1353,7 @@
     document.getElementById('reset-pos-btn').addEventListener('click', () => {
       applyModulePositions(DEFAULT_POS);
       persistConfig(collectConfig(), { silent: true });
-      setCfgStatus('已重設模組位置', false);
+      setCfgStatus(t('msgPosReset'), false);
     });
 
     let gpManuallyDisabled = false;
@@ -1281,7 +1385,7 @@
       ['sel-gp-device', 'sel-wheel-device', 'sel-pedal-device'].forEach(selId => {
         const sel = document.getElementById(selId);
         const prev = sel.value;
-        sel.innerHTML = '<option value="-1">停用 / 未綁定</option>';
+        sel.innerHTML = `<option value="-1">${t('optUnbound')}</option>`;
         for (let i = 0; i < gamepads.length; i++) {
           if (!gamepads[i]) continue;
           const opt = document.createElement('option');
@@ -1406,8 +1510,8 @@
 
       const target = rawTab === 'gp' ? gp : (rawTab === 'wheel' ? wh : pd);
       document.getElementById('raw-output').textContent = target
-        ? `[${rawTab.toUpperCase()}] ${target.id}\nAxes:\n${target.axes.map((a, i) => `A${i}: ${fmtAxis(a)}`).join('  ')}\nButtons:\n${target.buttons.map((b, i) => b.pressed ? `B${i}` : null).filter(Boolean).join(', ') || '無'}`
-        : `[${rawTab.toUpperCase()}] 未綁定或未偵測到裝置`;
+        ? `[${rawTab.toUpperCase()}] ${target.id}\nAxes:\n${target.axes.map((a, i) => `A${i}: ${fmtAxis(a)}`).join('  ')}\nButtons:\n${target.buttons.map((b, i) => b.pressed ? `B${i}` : null).filter(Boolean).join(', ') || t('rawNone')}`
+        : `[${rawTab.toUpperCase()}] ${t('rawUnbound')}`;
 
       requestAnimationFrame(pollLoop);
     }

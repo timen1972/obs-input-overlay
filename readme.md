@@ -1,5 +1,7 @@
 # OBS Input Overlay 使用說明
 
+![OBS Input Overlay 預覽](screenshot.png)
+
 支援鍵盤、Gamepad（Xbox / PlayStation / Nintendo Switch）及軚盤／腳踏的 OBS 輸入顯示工具，並可透過 `server.py` 與 `overlay_config.json` 即時雙向同步設定。
 
 ---
@@ -47,6 +49,7 @@ python server.py
 ### 頂部狀態列
 | 選項 | 功能說明 |
 | --- | --- |
+| **語言切換（繁中 / EN）** | 即時切換設定介面語言（`繁體中文 zh-HK` 預設／`English en`），儲存後會同步至 `overlay_config.json`。 |
 | **Server 狀態燈** | 顯示與 `server.py` 的 WebSocket 連線狀態（已連線／連線中／重連中／連線失敗／URL 錯誤）。斷線後會每 2 秒自動重連。 |
 | **重連** | 手動立即重新連線至 WebSocket 伺服器。 |
 
